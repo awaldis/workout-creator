@@ -185,7 +185,7 @@ Export exercises by their database IDs to a text file:
 python exercise_database.py export --ids 1 2 3 5 8 --output my_workout.txt
 ```
 
-This creates a text file formatted for use with `make_workout_pdf.py`.
+This creates a text file with one exercise per line, including its weights and reps.
 
 ## File Organization
 
@@ -201,7 +201,6 @@ This creates a text file formatted for use with `make_workout_pdf.py`.
 ### Supporting Files
 
 - `exercise_log.db` - SQLite database (created after running `init`)
-- `default_exercises.txt` - Default exercise list (currently unused in main workflow)
 - `templates/` - HTML templates for the web interface (Flask)
 
 ### Potentially Obsolete Files
