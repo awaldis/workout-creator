@@ -27,10 +27,11 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
         
-        .exercises-grid {
+        .body-part-grid {
             display: grid;
-            grid-template-columns: repeat(2, minmax(500px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
         }
         
         .selection-panel {
@@ -40,17 +41,53 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
         
-        .body-part-section {
-            margin-bottom: 30px;
+        .body-part-btn {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: left;
+            color: #333;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
         }
         
-        .body-part-title {
-            font-size: 18px;
-            font-weight: bold;
-            color: #333;
-            margin-bottom: 10px;
-            padding-bottom: 5px;
-            border-bottom: 2px solid #007acc;
+        .body-part-btn:hover {
+            background: #e9ecef;
+            border-color: #007acc;
+        }
+        
+        .body-part-btn[aria-expanded="true"] {
+            color: white;
+            background: #007acc;
+            border-color: #007acc;
+        }
+        
+        .body-part-count {
+            font-size: 12px;
+            font-weight: normal;
+            opacity: 0.8;
+        }
+        
+        .exercise-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        
+        .exercise-list[hidden] {
+            display: none;
+        }
+        
+        .exercise-hint {
+            margin: 0;
+            color: #666;
         }
         
         .exercise-item {
@@ -58,7 +95,6 @@
             border: 1px solid #dee2e6;
             border-radius: 4px;
             padding: 10px;
-            margin-bottom: 8px;
             cursor: pointer;
             transition: all 0.2s;
         }
@@ -94,7 +130,7 @@
         }
         
         .workout-slot {
-            min-height: 80px;
+            min-height: 70px;
             border: 2px dashed #ccc;
             border-radius: 4px;
             padding: 10px;
@@ -192,12 +228,12 @@
         h1 {
             text-align: center;
             color: #333;
-            margin-bottom: 30px;
+            margin: 0 0 15px;
         }
         
         h2 {
             color: #333;
-            margin-bottom: 15px;
+            margin: 0 0 15px;
         }
     </style>
 </head>
@@ -208,28 +244,36 @@
         <div class="exercises-panel">
             <h2>Available Exercises (Most Recent)</h2>
             
-            <div class="exercises-grid">
+            <div class="body-part-grid">
                 {% for body_part, exercise_list in exercises.items() %}
-                <div class="body-part-section">
-                    <div class="body-part-title">{{ body_part }}</div>
-                    {% for exercise in exercise_list %}
-                    <div class="exercise-item"
-                         draggable="true"
-                         data-exercise-id="{{ exercise.id }}"
-                         data-exercise-name="{{ exercise.name }}"
-                         data-body-part="{{ exercise.body_part }}"
-                         data-date="{{ exercise.date }}"
-                         data-sets="{{ exercise.sets }}">
-                        <div class="exercise-name">{{ exercise.name }}</div>
-                        <div class="exercise-details">
-                            Last: {{ exercise.date }} | {{ exercise.sets }} sets
-                            {% if exercise.laterality == 'bilateral' %} | Bilateral{% endif %}
-                        </div>
+                <button type="button" class="body-part-btn" aria-expanded="false" aria-controls="exercise-list-{{ loop.index }}">
+                    {{ body_part }}
+                    <span class="body-part-count">{{ exercise_list | length }}</span>
+                </button>
+                {% endfor %}
+            </div>
+            
+            <p class="exercise-hint" id="exerciseHint">Click a body part to see its exercises. Click it again to hide them.</p>
+            
+            {% for exercise_list in exercises.values() %}
+            <div class="exercise-list" id="exercise-list-{{ loop.index }}" hidden>
+                {% for exercise in exercise_list %}
+                <div class="exercise-item"
+                     draggable="true"
+                     data-exercise-id="{{ exercise.id }}"
+                     data-exercise-name="{{ exercise.name }}"
+                     data-body-part="{{ exercise.body_part }}"
+                     data-date="{{ exercise.date }}"
+                     data-sets="{{ exercise.sets }}">
+                    <div class="exercise-name">{{ exercise.name }}</div>
+                    <div class="exercise-details">
+                        Last: {{ exercise.date }} | {{ exercise.sets }} sets
+                        {% if exercise.laterality == 'bilateral' %} | Bilateral{% endif %}
                     </div>
-                    {% endfor %}
                 </div>
                 {% endfor %}
             </div>
+            {% endfor %}
         </div>
         
         <div class="selection-panel">
@@ -259,6 +303,23 @@
 
     <script>
         let selectedExercises = new Array(12).fill(null);
+        
+        // Show one body part's exercises at a time; clicking the open one hides it
+        const bodyPartButtons = document.querySelectorAll('.body-part-btn');
+        
+        bodyPartButtons.forEach(clicked => {
+            clicked.addEventListener('click', () => {
+                const opening = clicked.getAttribute('aria-expanded') === 'false';
+                
+                bodyPartButtons.forEach(btn => {
+                    const isOpen = opening && btn === clicked;
+                    btn.setAttribute('aria-expanded', isOpen);
+                    document.getElementById(btn.getAttribute('aria-controls')).hidden = !isOpen;
+                });
+                
+                document.getElementById('exerciseHint').hidden = opening;
+            });
+        });
         
         // Drag and drop functionality
         document.querySelectorAll('.exercise-item').forEach(item => {

@@ -116,7 +116,7 @@ The server will start on `http://localhost:5000`. Open this URL in your web brow
 ### Step 6: Select Your Exercises
 
 In the web interface:
-1. Browse exercises organized by body part
+1. Click a body part to show its exercises (click it again to hide them)
 2. Click on exercises to add them to your workout plan
 3. Arrange them in your desired order
 4. Each exercise shows the most recent weights/reps you completed
