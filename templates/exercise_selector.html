@@ -27,11 +27,22 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
         
-        .body-part-grid {
+        .exercise-picker {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: 2fr 3fr;
+            gap: 20px;
+            align-items: start;
+        }
+        
+        .body-map {
+            display: grid;
             gap: 8px;
-            margin-bottom: 20px;
+        }
+        
+        .body-row {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
         }
         
         .selection-panel {
@@ -42,6 +53,8 @@
         }
         
         .body-part-btn {
+            flex: 0 1 calc(50% - 4px);
+            box-sizing: border-box;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -77,7 +90,6 @@
         
         .exercise-list {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
             gap: 8px;
         }
         
@@ -244,36 +256,48 @@
         <div class="exercises-panel">
             <h2>Available Exercises (Most Recent)</h2>
             
-            <div class="body-part-grid">
-                {% for body_part, exercise_list in exercises.items() %}
-                <button type="button" class="body-part-btn" aria-expanded="false" aria-controls="exercise-list-{{ loop.index }}">
-                    {{ body_part }}
-                    <span class="body-part-count">{{ exercise_list | length }}</span>
-                </button>
-                {% endfor %}
-            </div>
-            
-            <p class="exercise-hint" id="exerciseHint">Click a body part to see its exercises. Click it again to hide them.</p>
-            
-            {% for exercise_list in exercises.values() %}
-            <div class="exercise-list" id="exercise-list-{{ loop.index }}" hidden>
-                {% for exercise in exercise_list %}
-                <div class="exercise-item"
-                     draggable="true"
-                     data-exercise-id="{{ exercise.id }}"
-                     data-exercise-name="{{ exercise.name }}"
-                     data-body-part="{{ exercise.body_part }}"
-                     data-date="{{ exercise.date }}"
-                     data-sets="{{ exercise.sets }}">
-                    <div class="exercise-name">{{ exercise.name }}</div>
-                    <div class="exercise-details">
-                        Last: {{ exercise.date }} | {{ exercise.sets }} sets
-                        {% if exercise.laterality == 'bilateral' %} | Bilateral{% endif %}
+            <div class="exercise-picker">
+                <div class="body-map">
+                    {% for row in body_part_rows %}
+                    {% set row_index = loop.index %}
+                    <div class="body-row">
+                        {% for body_part in row %}
+                        <button type="button" class="body-part-btn" aria-expanded="false" aria-controls="exercise-list-{{ row_index }}-{{ loop.index }}">
+                            {{ body_part }}
+                            <span class="body-part-count">{{ exercises[body_part] | length }}</span>
+                        </button>
+                        {% endfor %}
                     </div>
+                    {% endfor %}
                 </div>
-                {% endfor %}
+                
+                <div>
+                    <p class="exercise-hint" id="exerciseHint">Click a body part to see its exercises. Click it again to hide them.</p>
+                    
+                    {% for row in body_part_rows %}
+                    {% set row_index = loop.index %}
+                    {% for body_part in row %}
+                    <div class="exercise-list" id="exercise-list-{{ row_index }}-{{ loop.index }}" hidden>
+                        {% for exercise in exercises[body_part] %}
+                        <div class="exercise-item"
+                             draggable="true"
+                             data-exercise-id="{{ exercise.id }}"
+                             data-exercise-name="{{ exercise.name }}"
+                             data-body-part="{{ exercise.body_part }}"
+                             data-date="{{ exercise.date }}"
+                             data-sets="{{ exercise.sets }}">
+                            <div class="exercise-name">{{ exercise.name }}</div>
+                            <div class="exercise-details">
+                                Last: {{ exercise.date }} | {{ exercise.sets }} sets
+                                {% if exercise.laterality == 'bilateral' %} | Bilateral{% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                    {% endfor %}
+                </div>
             </div>
-            {% endfor %}
         </div>
         
         <div class="selection-panel">

@@ -18,6 +18,21 @@ app = Flask(__name__)
 
 DB_PATH = Path('exercise_log.db')
 
+# Body parts laid out like a body: top to bottom, with front | back side by side
+BODY_LAYOUT = [
+    ['Neck'],
+    ['Traps'],
+    ['Shoulders', 'Rotator Cuff'],
+    ['Chest', 'Upper Back'],
+    ['Biceps', 'Triceps'],
+    ['Forearm'],
+    ['Core', 'Lower Back'],
+    ['Hip', 'Glutes'],
+    ['Quads', 'Legs', 'Hamstrings'],
+    ['Knee'],
+    ['Tibia Dorsi', 'Calves'],
+]
+
 
 def get_most_recent_exercises():
     """
@@ -64,11 +79,27 @@ def get_most_recent_exercises():
     return dict(grouped)
 
 
+def get_body_part_rows(body_parts):
+    """
+    Arrange the given body parts into the rows of BODY_LAYOUT.
+    Body parts missing from the layout go at the bottom so they are never hidden.
+    """
+    rows = [[part for part in row if part in body_parts] for row in BODY_LAYOUT]
+    known = {part for row in BODY_LAYOUT for part in row}
+    others = sorted(part for part in body_parts if part not in known)
+    rows += [others[i:i + 2] for i in range(0, len(others), 2)]
+    return [row for row in rows if row]
+
+
 @app.route('/')
 def index():
     """Main page with exercise selection interface."""
     exercises_by_body_part = get_most_recent_exercises()
-    return render_template('exercise_selector.html', exercises=exercises_by_body_part)
+    return render_template(
+        'exercise_selector.html',
+        exercises=exercises_by_body_part,
+        body_part_rows=get_body_part_rows(exercises_by_body_part)
+    )
 
 
 @app.route('/api/exercises')
