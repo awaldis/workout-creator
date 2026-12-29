@@ -107,13 +107,16 @@ def import_csv_to_database(csv_path, db_path, skip_duplicates=True):
                     weight_right = row['weight_right'].strip().replace(';', ',') if row['weight_right'].strip() else None
                     reps_right = row['reps_right'].strip().replace(';', ',') if row['reps_right'].strip() else None
                 
-                # Check for duplicates if requested
+                # Check for duplicates if requested. NULL never equals NULL in SQL, so
+                # compare empty weights/reps as '' (unilateral right sides are NULL).
                 if skip_duplicates:
                     cursor.execute('''
                         SELECT COUNT(*) FROM exercises 
                         WHERE date_completed = ? AND exercise_name = ? AND 
-                              weight_left = ? AND weight_right = ? AND 
-                              reps_left = ? AND reps_right = ?
+                              IFNULL(weight_left, '') = IFNULL(?, '') AND 
+                              IFNULL(weight_right, '') = IFNULL(?, '') AND 
+                              IFNULL(reps_left, '') = IFNULL(?, '') AND 
+                              IFNULL(reps_right, '') = IFNULL(?, '')
                     ''', (date_completed, exercise_name, weight_left, weight_right, reps_left, reps_right))
                     
                     if cursor.fetchone()[0] > 0:
