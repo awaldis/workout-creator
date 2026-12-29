@@ -11,7 +11,7 @@ from collections import defaultdict
 import tempfile
 import os
 from datetime import datetime
-from exercise_database import export_exercises
+from exercise_database import export_exercises, format_sets
 from make_workout_pdf import create_workout_pdf, load_exercises_from_file
 
 app = Flask(__name__)
@@ -32,6 +32,14 @@ BODY_LAYOUT = [
     ['Knee'],
     ['Tibia Dorsi', 'Calves'],
 ]
+
+
+def describe_sets(laterality, weight_left, weight_right, reps_left, reps_right):
+    """Format the weights and reps, so one bad entry can't break the whole page."""
+    try:
+        return format_sets(laterality, weight_left, weight_right, reps_left, reps_right)
+    except ValueError:
+        return 'weights/reps not readable'
 
 
 def get_most_recent_exercises():
@@ -72,7 +80,8 @@ def get_most_recent_exercises():
             'weight_left': row[6],
             'weight_right': row[7],
             'reps_left': row[8],
-            'reps_right': row[9]
+            'reps_right': row[9],
+            'sets_text': describe_sets(row[4], *row[6:10])
         }
         grouped[row[2]].append(exercise_info)
     

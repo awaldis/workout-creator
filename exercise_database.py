@@ -137,6 +137,16 @@ def join_sets(weights: List[int], reps: List[int]) -> str:
     return ', '.join(parts)
 
 
+def format_sets(laterality: str, weight_left: Optional[str], weight_right: Optional[str],
+                reps_left: Optional[str], reps_right: Optional[str]) -> str:
+    """Return the weights and reps as text, e.g. "80# × 20, 12"."""
+    left_str = join_sets(parse_int_list(weight_left), parse_int_list(reps_left))
+    if laterality == 'unilateral':
+        return left_str
+    right_str = join_sets(parse_int_list(weight_right), parse_int_list(reps_right))
+    return f"L \u2014 {left_str} - R \u2014 {right_str}"
+
+
 def export_exercises(ids: List[int], output: Path, db_path: Path = DB_PATH) -> None:
     if not ids:
         return
@@ -154,21 +164,8 @@ def export_exercises(ids: List[int], output: Path, db_path: Path = DB_PATH) -> N
             if not row:
                 continue
             _, _, body_part, name, lat, _, weight_l, weight_r, reps_l, reps_r = row
-            title = name
-            if lat == 'unilateral':
-                w_l = parse_int_list(weight_l)
-                r_l = parse_int_list(reps_l)
-                sets_str = join_sets(w_l, r_l)
-                line = f"{title} - {sets_str}"
-            else:
-                w_left = parse_int_list(weight_l)
-                r_left = parse_int_list(reps_l)
-                w_right = parse_int_list(weight_r)
-                r_right = parse_int_list(reps_r)
-                left_str = join_sets(w_left, r_left)
-                right_str = join_sets(w_right, r_right)
-                line = f"{title} - L \u2014 {left_str} - R \u2014 {right_str}"
-            f.write(line + '\n')
+            sets_str = format_sets(lat, weight_l, weight_r, reps_l, reps_r)
+            f.write(f"{name} - {sets_str}\n")
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description='Manage exercise log database.')

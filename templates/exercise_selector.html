@@ -132,6 +132,11 @@
             margin-top: 4px;
         }
         
+        .exercise-sets {
+            font-weight: bold;
+            color: #333;
+        }
+        
         .workout-slots {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -290,6 +295,7 @@
                             <div class="exercise-details">
                                 Last: {{ exercise.date }} | {{ exercise.sets }} sets
                                 {% if exercise.laterality == 'bilateral' %} | Bilateral{% endif %}
+                                | <span class="exercise-sets">{{ exercise.sets_text }}</span>
                             </div>
                         </div>
                         {% endfor %}
