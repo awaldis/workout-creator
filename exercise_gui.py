@@ -11,12 +11,15 @@ from collections import defaultdict
 import tempfile
 import os
 from datetime import datetime
-from exercise_database import export_exercises, format_sets
+from exercise_database import BODY_PARTS, add_exercise, export_exercises, format_sets
 from make_workout_pdf import create_workout_pdf, load_exercises_from_file
 
 app = Flask(__name__)
 
 DB_PATH = Path('exercise_log.db')
+
+# Date given to exercises that have been added but never done
+NEW_EXERCISE_DATE = '1970-01-01'
 
 # Body parts laid out like a body: top to bottom, with front | back side by side
 BODY_LAYOUT = [
@@ -81,7 +84,8 @@ def get_most_recent_exercises():
             'weight_right': row[7],
             'reps_left': row[8],
             'reps_right': row[9],
-            'sets_text': describe_sets(row[4], *row[6:10])
+            'sets_text': describe_sets(row[4], *row[6:10]),
+            'is_new': row[3].strip() == NEW_EXERCISE_DATE
         }
         grouped[row[2]].append(exercise_info)
     
@@ -107,7 +111,8 @@ def index():
     return render_template(
         'exercise_selector.html',
         exercises=exercises_by_body_part,
-        body_part_rows=get_body_part_rows(exercises_by_body_part)
+        body_part_rows=get_body_part_rows(exercises_by_body_part),
+        all_body_parts=sorted(BODY_PARTS)
     )
 
 
@@ -115,6 +120,44 @@ def index():
 def api_exercises():
     """API endpoint to get exercises data as JSON."""
     return jsonify(get_most_recent_exercises())
+
+
+def find_exercise(name):
+    """Return (name, body part) of the exercise with this name, ignoring case, or None."""
+    conn = sqlite3.connect(DB_PATH)
+    row = conn.execute(
+        'SELECT exercise_name, body_part FROM exercises WHERE exercise_name = ? COLLATE NOCASE',
+        (name,)
+    ).fetchone()
+    conn.close()
+    return row
+
+
+@app.route('/api/exercises', methods=['POST'])
+def create_exercise():
+    """API endpoint to add a new exercise that hasn't been done yet."""
+    data = request.get_json()
+    name = ' '.join((data.get('name') or '').split())
+    if not name:
+        return jsonify({'error': 'Enter a name for the exercise.'}), 400
+    
+    existing = find_exercise(name)
+    if existing:
+        return jsonify({'error': f'"{existing[0]}" already exists under {existing[1]}.'}), 409
+    
+    # One set of 0 weight and 0 reps stands in until the exercise is done
+    zero = [0]
+    try:
+        add_exercise(
+            NEW_EXERCISE_DATE, data.get('body_part'), name, data.get('laterality'), 1,
+            weights=zero, reps=zero,
+            weights_left=zero, weights_right=zero, reps_left=zero, reps_right=zero,
+            db_path=DB_PATH
+        )
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    
+    return jsonify({'name': name, 'body_part': data['body_part']}), 201
 
 
 @app.route('/api/copy_ids', methods=['POST'])

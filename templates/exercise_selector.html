@@ -27,6 +27,91 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
         
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .panel-header h2 {
+            margin: 0;
+        }
+        
+        .new-exercise-btn {
+            padding: 4px 12px;
+            font-size: 14px;
+            color: #007acc;
+            background: white;
+            border: 1px solid #007acc;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .new-exercise-btn:hover {
+            background: #e3f2fd;
+        }
+        
+        .new-exercise-dialog {
+            width: 440px;
+            box-sizing: border-box;
+            padding: 20px;
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        
+        .new-exercise-dialog::backdrop {
+            background: rgba(0,0,0,0.4);
+        }
+        
+        .form-field {
+            display: block;
+            margin: 0 0 15px;
+            padding: 0;
+            border: none;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .form-field input[type="text"], .form-field select {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            margin-top: 5px;
+            padding: 8px;
+            font: inherit;
+            font-weight: normal;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        
+        .form-option {
+            display: block;
+            margin-top: 5px;
+            font-weight: normal;
+        }
+        
+        .form-error {
+            margin: 0 0 15px;
+            color: #721c24;
+        }
+        
+        .form-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .cancel-btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            color: #333;
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
         .exercise-picker {
             display: grid;
             grid-template-columns: 2fr 3fr;
@@ -58,6 +143,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 6px;
             padding: 12px;
             font-family: inherit;
             font-size: 16px;
@@ -259,7 +345,10 @@
     
     <div class="container">
         <div class="exercises-panel">
-            <h2>Available Exercises (Most Recent)</h2>
+            <div class="panel-header">
+                <h2>Available Exercises (Most Recent)</h2>
+                <button type="button" class="new-exercise-btn" id="newExerciseBtn">+ New Exercise</button>
+            </div>
             
             <div class="exercise-picker">
                 <div class="body-map">
@@ -267,7 +356,7 @@
                     {% set row_index = loop.index %}
                     <div class="body-row">
                         {% for body_part in row %}
-                        <button type="button" class="body-part-btn" aria-expanded="false" aria-controls="exercise-list-{{ row_index }}-{{ loop.index }}">
+                        <button type="button" class="body-part-btn" aria-expanded="false" aria-controls="exercise-list-{{ row_index }}-{{ loop.index }}" data-body-part="{{ body_part }}">
                             {{ body_part }}
                             <span class="body-part-count">{{ exercises[body_part] | length }}</span>
                         </button>
@@ -289,11 +378,10 @@
                              data-exercise-id="{{ exercise.id }}"
                              data-exercise-name="{{ exercise.name }}"
                              data-body-part="{{ exercise.body_part }}"
-                             data-date="{{ exercise.date }}"
-                             data-sets="{{ exercise.sets }}">
+                             data-summary="{% if exercise.is_new %}New, not done yet{% else %}{{ exercise.date }} | {{ exercise.sets }} sets{% endif %}">
                             <div class="exercise-name">{{ exercise.name }}</div>
                             <div class="exercise-details">
-                                Last: {{ exercise.date }} | {{ exercise.sets }} sets
+                                {% if exercise.is_new %}New, not done yet{% else %}Last: {{ exercise.date }} | {{ exercise.sets }} sets{% endif %}
                                 {% if exercise.laterality == 'bilateral' %} | Bilateral{% endif %}
                                 | <span class="exercise-sets">{{ exercise.sets_text }}</span>
                             </div>
@@ -331,53 +419,99 @@
         </div>
     </div>
 
+    <dialog class="new-exercise-dialog" id="newExerciseDialog" aria-labelledby="newExerciseTitle">
+        <form id="newExerciseForm">
+            <h2 id="newExerciseTitle">New Exercise</h2>
+            
+            <label class="form-field">Name
+                <input type="text" name="name" required autocomplete="off">
+            </label>
+            
+            <label class="form-field">Body part
+                <select name="body_part" required>
+                    <option value="">Choose a body part</option>
+                    {% for body_part in all_body_parts %}
+                    <option>{{ body_part }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            
+            <fieldset class="form-field">
+                <legend>Results</legend>
+                <label class="form-option">
+                    <input type="radio" name="laterality" value="unilateral" checked>
+                    One result per set (unilateral)
+                </label>
+                <label class="form-option">
+                    <input type="radio" name="laterality" value="bilateral">
+                    Separate left and right results (bilateral)
+                </label>
+            </fieldset>
+            
+            <p class="form-error" id="newExerciseError" role="alert" hidden></p>
+            
+            <div class="form-buttons">
+                <button type="submit" class="copy-btn" id="saveExerciseBtn">Add Exercise</button>
+                <button type="button" class="cancel-btn" id="cancelExerciseBtn">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
     <script>
         let selectedExercises = new Array(12).fill(null);
         
-        // Show one body part's exercises at a time; clicking the open one hides it
-        const bodyPartButtons = document.querySelectorAll('.body-part-btn');
-        
-        bodyPartButtons.forEach(clicked => {
-            clicked.addEventListener('click', () => {
-                const opening = clicked.getAttribute('aria-expanded') === 'false';
-                
-                bodyPartButtons.forEach(btn => {
-                    const isOpen = opening && btn === clicked;
-                    btn.setAttribute('aria-expanded', isOpen);
-                    document.getElementById(btn.getAttribute('aria-controls')).hidden = !isOpen;
+        // Connect the body part buttons and exercises. Runs again when the list is refreshed.
+        function setUpExercisePicker() {
+            // Show one body part's exercises at a time; clicking the open one hides it
+            const bodyPartButtons = document.querySelectorAll('.body-part-btn');
+            
+            bodyPartButtons.forEach(clicked => {
+                clicked.addEventListener('click', () => {
+                    const opening = clicked.getAttribute('aria-expanded') === 'false';
+                    
+                    bodyPartButtons.forEach(btn => {
+                        const isOpen = opening && btn === clicked;
+                        btn.setAttribute('aria-expanded', isOpen);
+                        document.getElementById(btn.getAttribute('aria-controls')).hidden = !isOpen;
+                    });
+                    
+                    document.getElementById('exerciseHint').hidden = opening;
+                });
+            });
+            
+            // Drag and drop functionality
+            document.querySelectorAll('.exercise-item').forEach(item => {
+                item.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('application/json', JSON.stringify(getExerciseData(item)));
+                    item.classList.add('dragging');
                 });
                 
-                document.getElementById('exerciseHint').hidden = opening;
+                item.addEventListener('dragend', (e) => {
+                    item.classList.remove('dragging');
+                });
+                
+                // Click to add to next available slot
+                item.addEventListener('click', (e) => {
+                    // Prevent click during drag operations
+                    if (item.classList.contains('dragging')) {
+                        return;
+                    }
+                    
+                    addToNextSlot(item);
+                });
             });
-        });
+        }
         
-        // Drag and drop functionality
-        document.querySelectorAll('.exercise-item').forEach(item => {
-            item.addEventListener('dragstart', (e) => {
-                e.dataTransfer.setData('application/json', JSON.stringify({
-                    id: item.dataset.exerciseId,
-                    name: item.dataset.exerciseName,
-                    bodyPart: item.dataset.bodyPart,
-                    date: item.dataset.date,
-                    sets: item.dataset.sets
-                }));
-                item.classList.add('dragging');
-            });
-
-            item.addEventListener('dragend', (e) => {
-                item.classList.remove('dragging');
-            });
-
-            // Click to add to next available slot
-            item.addEventListener('click', (e) => {
-                // Prevent click during drag operations
-                if (item.classList.contains('dragging')) {
-                    return;
-                }
-
-                addToNextSlot(item);
-            });
-        });
+        function getExerciseData(item) {
+            return {
+                id: item.dataset.exerciseId,
+                name: item.dataset.exerciseName,
+                bodyPart: item.dataset.bodyPart,
+                summary: item.dataset.summary
+            };
+        }
+        
+        setUpExercisePicker();
         
         // Drop zones (workout slots)
         document.querySelectorAll('.workout-slot').forEach(slot => {
@@ -409,13 +543,13 @@
             
             slot.innerHTML = `
                 <div class="slot-content">
-                    <div class="slot-exercise-name">${exerciseData.name}</div>
-                    <div class="slot-exercise-details">
-                        ${exerciseData.bodyPart} | ${exerciseData.date} | ${exerciseData.sets} sets
-                    </div>
+                    <div class="slot-exercise-name"></div>
+                    <div class="slot-exercise-details"></div>
                     <button class="remove-btn" onclick="removeFromSlot(${slotIndex})">Remove</button>
                 </div>
             `;
+            slot.querySelector('.slot-exercise-name').textContent = exerciseData.name;
+            slot.querySelector('.slot-exercise-details').textContent = `${exerciseData.bodyPart} | ${exerciseData.summary}`;
             
             updateCopyButton();
         }
@@ -569,6 +703,71 @@
             }
         });
 
+        // New exercise form
+        const newExerciseDialog = document.getElementById('newExerciseDialog');
+        const newExerciseForm = document.getElementById('newExerciseForm');
+        const newExerciseError = document.getElementById('newExerciseError');
+        
+        document.getElementById('newExerciseBtn').addEventListener('click', () => {
+            newExerciseForm.reset();
+            newExerciseError.hidden = true;
+            
+            // Start with the body part that is open on the page
+            const openButton = document.querySelector('.body-part-btn[aria-expanded="true"]');
+            if (openButton) {
+                newExerciseForm.elements.body_part.value = openButton.dataset.bodyPart;
+            }
+            
+            newExerciseDialog.showModal();
+        });
+        
+        document.getElementById('cancelExerciseBtn').addEventListener('click', () => newExerciseDialog.close());
+        
+        newExerciseForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const saveBtn = document.getElementById('saveExerciseBtn');
+            saveBtn.disabled = true;
+            newExerciseError.hidden = true;
+            
+            try {
+                const response = await fetch('/api/exercises', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(Object.fromEntries(new FormData(newExerciseForm)))
+                });
+                const result = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(result.error);
+                }
+                
+                newExerciseDialog.close();
+                showStatus(`Created "${result.name}" under ${result.body_part}`);
+                await refreshExercisePicker(result.body_part);
+            } catch (error) {
+                console.error('Adding exercise failed:', error);
+                if (newExerciseDialog.open) {
+                    newExerciseError.textContent = error.message;
+                    newExerciseError.hidden = false;
+                } else {
+                    showStatus('The exercise was added. Reload the page to see it.', true);
+                }
+            } finally {
+                saveBtn.disabled = false;
+            }
+        });
+        
+        // Reload only the exercise list, so the workout being built is kept
+        async function refreshExercisePicker(bodyPart) {
+            const response = await fetch('/');
+            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            document.querySelector('.exercise-picker').replaceWith(page.querySelector('.exercise-picker'));
+            setUpExercisePicker();
+            document.querySelector(`.body-part-btn[data-body-part="${CSS.escape(bodyPart)}"]`).click();
+        }
+
         // Function to add exercise to next available slot
         function addToNextSlot(exerciseItem) {
             // Find next available empty slot
@@ -580,13 +779,7 @@
             }
 
             // Get exercise data from the exercise item
-            const exerciseData = {
-                id: exerciseItem.dataset.exerciseId,
-                name: exerciseItem.dataset.exerciseName,
-                bodyPart: exerciseItem.dataset.bodyPart,
-                date: exerciseItem.dataset.date,
-                sets: exerciseItem.dataset.sets
-            };
+            const exerciseData = getExerciseData(exerciseItem);
 
             // Add exercise to the slot
             addExerciseToSlot(nextEmptyIndex, exerciseData);

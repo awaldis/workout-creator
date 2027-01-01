@@ -121,6 +121,8 @@ In the web interface:
 3. Arrange them in your desired order
 4. Each exercise shows the most recent weights/reps you completed
 
+To add an exercise you haven't done before, click "+ New Exercise" and enter its name and body part. It is listed as "New, not done yet" until you import a workout that includes it.
+
 ### Step 7: Create Workout PDF
 
 1. Click the "Create Workout PDF" button in the web interface
@@ -139,9 +141,11 @@ When you're ready for your next workout, return to Step 1!
 
 ## Additional Database Commands
 
-### Manually Add an Exercise
+### Manually Add a Completed Exercise
 
-If you need to manually add an exercise to the database, the easiest way is to open `exercise_log.db` using a SQLite GUI tool (such as DB Browser for SQLite) and insert rows directly into the `exercises` table.
+To add a new exercise, use the "+ New Exercise" button in the web interface (see Step 6).
+
+If you need to manually record weights and reps for an exercise, the easiest way is to open `exercise_log.db` using a SQLite GUI tool (such as DB Browser for SQLite) and insert rows directly into the `exercises` table.
 
 Alternatively, you can use the command line:
 
